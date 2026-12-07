@@ -47,6 +47,7 @@ jobs:
 | save-build-cache             | false    | Save `./build` and `./install` to the GitHub Actions cache (default `true`). Only the clang-tidy action restores it.    |
 | ccache                       | false    | Compile through ccache (default `false`). Set `CCACHE_DIR` to keep the cache across jobs, e.g. a Docker volume.         |
 | coverage                     | false    | Build with the `coverage-gcc` and `coverage-pytest` mixins (default `true`).                                            |
+| cmake-args                   | false    | Extra CMake arguments, one per line (default empty). Set `coverage` to `false` when passing `CMAKE_C(XX)_FLAGS`.        |
 
 ## Outputs
 

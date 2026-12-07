@@ -69,6 +69,14 @@ inputs:
     description: Build with the coverage-gcc and coverage-pytest mixins
     default: true
     required: false
+  cmake-args:
+    description: >-
+      Extra CMake arguments, one per line, appended after -DCMAKE_BUILD_TYPE.
+      Each line is one argument, so a value may contain spaces
+      (e.g. "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer").
+      The coverage mixins also set CMAKE_C_FLAGS and CMAKE_CXX_FLAGS, so set coverage to false when passing those
+    default: ""
+    required: false
 
 runs:
   using: composite
@@ -214,6 +222,8 @@ runs:
       shell: bash
 
     - name: Build
+      env:
+        EXTRA_CMAKE_ARGS: ${{ inputs.cmake-args }}
       run: |
         . /opt/ros/${{ inputs.rosdistro }}/setup.sh
         if [ -f "${{ inputs.underlay-workspace }}/setup.sh" ]; then
@@ -230,10 +240,18 @@ runs:
           # CMake picks up the launcher from the environment on the first configure
           export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
         fi
+        # one argument per non-empty line, so that flags with spaces stay one argument
+        extra_cmake_args=()
+        while IFS= read -r line; do
+          if [ -n "${line//[[:space:]]/}" ]; then
+            extra_cmake_args+=("$line")
+          fi
+        done <<< "$EXTRA_CMAKE_ARGS"
+        echo "extra cmake args: ${extra_cmake_args[*]}"
         ${{ inputs.build-pre-command }} colcon build ${{ inputs.colcon-parallel-workers-flag }} \
           --event-handlers console_cohesion+ \
           --packages-above-and-dependencies ${{ inputs.target-packages }} \
-          --cmake-args -DCMAKE_BUILD_TYPE=${{ inputs.cmake-build-type }} \
+          --cmake-args -DCMAKE_BUILD_TYPE=${{ inputs.cmake-build-type }} "${extra_cmake_args[@]}" \
           --mixin $mixins \
           --base-paths ${{ inputs.base-paths }}
       shell: bash
